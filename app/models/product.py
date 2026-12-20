@@ -4,6 +4,7 @@ from typing import Optional, List, TYPE_CHECKING
 from sqlalchemy import Boolean, ForeignKey, Integer, Numeric, String, Text, CheckConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.dialects.postgresql import JSONB
 
 from app.database.base import Base
 
@@ -33,7 +34,11 @@ class Product(Base):
 
     price: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     stock: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
-
+    images: Mapped[list[str]] = mapped_column(
+        JSONB,
+        default=list,
+        nullable=False,
+    )
     is_active: Mapped[bool] = mapped_column(
         Boolean,
         default=True,
