@@ -1,7 +1,7 @@
 import uuid
 from decimal import Decimal
 from typing import Optional, List, TYPE_CHECKING
-from sqlalchemy import Boolean, ForeignKey, Integer, Numeric, String, Text, CheckConstraint
+from sqlalchemy import Boolean, ForeignKey, Integer, Numeric, String, Text, CheckConstraint, text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.dialects.postgresql import JSONB
@@ -37,6 +37,7 @@ class Product(Base):
     images: Mapped[list[str]] = mapped_column(
         JSONB,
         default=list,
+        server_default=text("'[]'::jsonb"),
         nullable=False,
     )
     is_active: Mapped[bool] = mapped_column(
