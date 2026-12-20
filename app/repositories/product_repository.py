@@ -90,13 +90,12 @@ class ProductRepository:
             s.refresh(product)
             return product
 
-    def update(self, product: Product, data: dict, session: Optional[Session] = None) -> Product:
+    def update(self, product: Product, data: dict, session: Optional[Session] = None, ) -> Product:
         for key, value in data.items():
-            if hasattr(product, key) and value is not None:
+            if hasattr(product, key):
                 setattr(product, key, value)
 
         if session:
-            session.add(product)
             session.flush()
             return product
 

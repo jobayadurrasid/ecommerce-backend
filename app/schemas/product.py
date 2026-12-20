@@ -1,6 +1,8 @@
+
 from uuid import UUID
 from decimal import Decimal
 from typing import Optional
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -13,6 +15,8 @@ class ProductBase(BaseModel):
     stock: int = Field(default=0, ge=0)
     category_id: UUID
     is_active: bool = True
+
+    images: list[str] = Field(default_factory=list)
 
 
 class ProductCreate(ProductBase):
@@ -29,6 +33,8 @@ class ProductUpdate(BaseModel):
     category_id: Optional[UUID] = None
     is_active: Optional[bool] = None
 
+    images: Optional[list[str]] = None
+
 
 class ProductResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -42,3 +48,5 @@ class ProductResponse(BaseModel):
     price: Decimal
     stock: int
     is_active: bool
+
+    images: list[str] = Field(default_factory=list)
