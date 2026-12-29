@@ -4,6 +4,7 @@ from app.models.product import Product
 from app.models.order import Order, OrderStatus
 from app.models.order_item import OrderItem
 from app.models.payment import Payment, PaymentProvider, PaymentStatus
+from app.models.store_setting import StoreSetting
 
 __all__ = [
     "User",
@@ -16,4 +17,5 @@ __all__ = [
     "Payment",
     "PaymentProvider",
     "PaymentStatus",
+    "StoreSetting",
 ]

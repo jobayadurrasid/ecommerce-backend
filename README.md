@@ -288,6 +288,11 @@ ALGORITHM=HS256
 ACCESS_TOKEN_EXPIRE_MINUTES=60
 REFRESH_TOKEN_EXPIRE_DAYS=7
 
+# Demo payments: with True and no provider keys, checkout_url opens a local demo
+# page (pay / fail / cancel). No accounts needed. Never enable in a real shop.
+PAYMENT_DEMO_MODE=False
+PUBLIC_BASE_URL=http://localhost:8000
+
 # Stripe
 STRIPE_SECRET_KEY=sk_test_...
 STRIPE_WEBHOOK_SECRET=whsec_...

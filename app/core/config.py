@@ -8,6 +8,10 @@ class Settings(BaseSettings):
     SECRET_KEY: str = "super-secret-key"
 
     DATABASE_URL: str = "postgresql://postgres:postgres@localhost:5432/ecommerce"
+    # Per process: max connections = DB_POOL_SIZE + DB_MAX_OVERFLOW.
+    # The total across all processes must stay below the database/pooler limit.
+    DB_POOL_SIZE: int = 3
+    DB_MAX_OVERFLOW: int = 2
     REDIS_URL: str = "redis://localhost:6379/0"
 
     ALLOWED_ORIGINS: list[str] = ["*"]
@@ -16,6 +20,11 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+
+    # Demo payments: hosted fake checkout page for providers without API keys.
+    # Never enable in a real shop: orders are marked paid without any money.
+    PAYMENT_DEMO_MODE: bool = False
+    PUBLIC_BASE_URL: str = "http://localhost:8000"
 
     # Stripe Settings
     STRIPE_SECRET_KEY: Optional[str] = ""
