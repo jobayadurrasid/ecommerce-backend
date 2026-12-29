@@ -37,7 +37,7 @@ class Product(Base):
     images: Mapped[list[str]] = mapped_column(
         JSONB,
         default=list,
-        server_default=text("'[]'::jsonb"),
+        server_default=text("'[]'"),
         nullable=False,
     )
     is_active: Mapped[bool] = mapped_column(

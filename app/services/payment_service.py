@@ -1,7 +1,7 @@
 import json
 import uuid
 from decimal import Decimal
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, Tuple
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 from app.core.exceptions import NotFoundError, BadRequestError, ForbiddenError
@@ -14,6 +14,12 @@ from app.repositories.order_repository import OrderRepository
 from app.repositories.payment_repository import PaymentRepository
 from app.repositories.product_repository import ProductRepository
 from app.schemas.payment import CheckoutRequest, CheckoutResponse, PaymentResponse
+from app.services.payment.demo import (
+    build_return_url,
+    demo_checkout_url,
+    is_demo_payment,
+    is_demo_enabled,
+)
 from app.services.payment.factory import PaymentStrategyFactory
 
 
@@ -52,6 +58,13 @@ class PaymentService:
         # Dispatch to strategy
         strategy = PaymentStrategyFactory.get_strategy(payload.provider)
         session_info = strategy.create_checkout_session(payment, order, return_url=payload.return_url)
+        if is_demo_enabled(payload.provider):
+            session_info["checkout_url"] = demo_checkout_url(payment)
+            session_info["metadata"] = {
+                **(session_info.get("metadata") or {}),
+                "demo": True,
+                "return_url": payload.return_url,
+            }
 
         transaction_id = session_info.get("transaction_id")
         if transaction_id:
@@ -140,6 +153,10 @@ class PaymentService:
         if payment.status == PaymentStatus.SUCCESSFUL:
             return PaymentResponse.model_validate(payment)
 
+        # A demo payment the user chose to fail must not be verified as paid.
+        if payment.status == PaymentStatus.FAILED and is_demo_payment(payment):
+            return PaymentResponse.model_validate(payment)
+
         strategy = PaymentStrategyFactory.get_strategy(payment.provider)
         result = strategy.verify_payment(payment, verification_payload)
 
@@ -161,6 +178,39 @@ class PaymentService:
             )
             updated_payment = self.payment_repo.get_by_id(payment.id)
             return PaymentResponse.model_validate(updated_payment)
+
+    def get_demo_payment(self, payment_id: uuid.UUID) -> Tuple[Payment, Order]:
+        payment = self.payment_repo.get_by_id(payment_id)
+        if not payment or not is_demo_payment(payment):
+            raise NotFoundError("Demo payment not found")
+
+        order = self.order_repo.get_by_id(payment.order_id)
+        if not order:
+            raise NotFoundError("Order not found")
+        return payment, order
+
+    def complete_demo_payment(self, payment_id: uuid.UUID, succeed: bool) -> Optional[str]:
+        """Applies the outcome chosen on the demo page; returns the shop's return URL, if any."""
+        payment, order = self.get_demo_payment(payment_id)
+        session_info = json.loads(payment.gateway_response or "{}")
+        return_url = (session_info.get("metadata") or {}).get("return_url")
+
+        if payment.status == PaymentStatus.PENDING:
+            if order.status != OrderStatus.PENDING:
+                raise BadRequestError(f"Cannot pay for order with status '{order.status.value}'")
+
+            # Keep session_info so the return URL survives a repeated submit.
+            if succeed:
+                self._fulfill_successful_payment(
+                    payment.id,
+                    transaction_id=payment.transaction_id,
+                    raw_response=json.dumps(session_info),
+                )
+            else:
+                self.payment_repo.update_status(payment, status=PaymentStatus.FAILED)
+            payment, _ = self.get_demo_payment(payment_id)
+
+        return build_return_url(return_url, payment)
 
     def _fulfill_successful_payment(
         self,

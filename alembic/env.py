@@ -2,6 +2,7 @@ from logging.config import fileConfig
 
 from sqlalchemy import engine_from_config
 from sqlalchemy import pool
+from sqlalchemy.engine import make_url
 
 from alembic import context
 from app.database.base import Base
@@ -38,10 +39,17 @@ def run_migrations_offline() -> None:
 
 
 def run_migrations_online() -> None:
+    connect_args = {}
+    url = make_url(config.get_main_option("sqlalchemy.url"))
+    if url.get_driver_name() == "psycopg":
+        # Prepared statements break on transaction-mode poolers (Supabase 6543).
+        connect_args["prepare_threshold"] = None
+
     connectable = engine_from_config(
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
+        connect_args=connect_args,
     )
 
     with connectable.connect() as connection:

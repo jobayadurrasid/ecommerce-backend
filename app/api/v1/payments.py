@@ -1,10 +1,12 @@
 import uuid
-from typing import Dict, Any
+from typing import Literal
 from fastapi import APIRouter, Depends, Request, status
+from fastapi.responses import HTMLResponse, RedirectResponse
 from app.core.dependencies import get_current_user
 from app.models.user import User
 from app.models.payment import PaymentProvider
 from app.schemas.payment import CheckoutRequest, CheckoutResponse, PaymentResponse, BkashExecuteRequest
+from app.services.payment.demo import render_demo_page
 from app.services.payment_service import PaymentService
 
 router = APIRouter(
@@ -50,6 +52,20 @@ def execute_payment(
 ):
     service = PaymentService()
     return service.execute_and_verify(payload.payment_id, payload.model_dump())
+
+
+# Opened by a browser redirect, so there is no auth header; the random payment
+# UUID is the access key. Returns 404 unless PAYMENT_DEMO_MODE is on.
+@router.get("/demo/{payment_id}", response_class=HTMLResponse)
+def demo_checkout_page(payment_id: uuid.UUID):
+    payment, order = PaymentService().get_demo_payment(payment_id)
+    return HTMLResponse(render_demo_page(payment, order))
+
+
+@router.post("/demo/{payment_id}/{outcome}", response_class=RedirectResponse, status_code=303)
+def demo_checkout_complete(payment_id: uuid.UUID, outcome: Literal["success", "fail", "cancel"]):
+    return_url = PaymentService().complete_demo_payment(payment_id, succeed=outcome == "success")
+    return RedirectResponse(return_url or f"/api/v1/payments/demo/{payment_id}", status_code=303)
 
 
 @router.post(
